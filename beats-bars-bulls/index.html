@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beats, Bars &amp; Bulls 3</title>
+<style>
+/* VOICE: a native iOS app, clean and confident
+   IDEA: Apple Human Interface Guidelines: large title, inset grouped lists, system colours
+   PICTURE: the question card + inset grouped answer rows with checkmarks
+   COLOUR and TYPE: systemGroupedBackground, systemBlue, green/red; SF Pro via system font
+   LAYOUT: translucent nav bar, large title, grouped sections, prominent button at thumb */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--cell:light-dark(#fff,#1c1c1e);--cell2:light-dark(#e5e5ea,#2c2c2e);--label:light-dark(#000,#fff);--sec:light-dark(rgba(60,60,67,.6),rgba(235,235,245,.6));--sep:light-dark(rgba(60,60,67,.29),rgba(84,84,88,.65));--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#34c759,#30d158);--red:light-dark(#ff3b30,#ff453a);--orange:light-dark(#ff9500,#ff9f0a);--purple:light-dark(#af52de,#bf5af2);--teal:light-dark(#30b0c7,#40c8e0);--pink:light-dark(#ff2d55,#ff375f);--bar:light-dark(rgba(249,249,249,.8),rgba(29,29,31,.8))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--label);font:17px/1.29 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-.41px;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.nav{position:sticky;top:0;z-index:3;height:44px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 8px;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid transparent;transition:border-color .2s}
+.nav.lift{border-bottom-color:var(--sep)}
+.nav .t{font-weight:600;font-size:17px;opacity:0;transition:opacity .2s;white-space:nowrap}
+.nav.lift .t{opacity:1}
+.nav button{background:none;border:0;color:var(--blue);font:inherit;font-size:17px;padding:10px 8px;cursor:pointer;display:flex;align-items:center;gap:2px;justify-self:start;min-height:44px}
+.nav button[hidden]{visibility:hidden}
+.nav .pts{justify-self:end;font-size:15px;font-weight:600;color:var(--sec);font-variant-numeric:tabular-nums;padding-right:8px}
+main{max-width:600px;margin:0 auto;padding:0 16px 40px}
+.lt{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.37px;margin:4px 4px 6px}
+.lede{color:var(--sec);font-size:15px;letter-spacing:-.24px;margin:0 4px 22px}
+.hdr{font-size:13px;color:var(--sec);text-transform:uppercase;letter-spacing:-.08px;margin:0 16px 7px}
+.ftr{font-size:13px;color:var(--sec);letter-spacing:-.08px;margin:7px 16px 24px}
+.group{background:var(--cell);border-radius:10px;overflow:hidden;margin-bottom:0}
+.row{display:flex;align-items:center;gap:12px;min-height:44px;padding:11px 16px;width:100%;border:0;background:var(--cell);color:var(--label);font:inherit;text-align:left;position:relative;cursor:pointer}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row.ic+.row.ic::before{left:58px}
+.row:active{background:var(--cell2)}
+.row .txt{flex:1}
+.row .mark{width:22px;height:22px;flex:none;display:none}
+.row.ok .mark,.row.bad .mark{display:block}
+.row.ok{color:var(--green);font-weight:600}.row.bad{color:var(--red);font-weight:600}
+.row.dim{color:var(--sec)}
+.sq{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff}
+.sq svg{width:18px;height:18px}
+.chev{color:var(--sec);opacity:.6;width:8px;flex:none}
+.val{color:var(--sec);font-size:17px}
+.prog{height:4px;border-radius:2px;background:var(--cell2);overflow:hidden;margin:2px 0 16px}
+.prog i{display:block;height:100%;width:100%;background:var(--blue);border-radius:2px}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--sec);margin:6px 4px 6px;font-variant-numeric:tabular-nums}
+.card{background:var(--cell);border-radius:14px;padding:20px;margin-bottom:22px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;letter-spacing:-.08px;margin-bottom:10px}
+.tag .sq{width:22px;height:22px;border-radius:6px}.tag .sq svg{width:14px;height:14px}
+.card h2{font-size:22px;line-height:28px;font-weight:700;letter-spacing:.35px;margin:0;text-wrap:balance}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:0;font-family:inherit;font-size:17px;font-weight:600;line-height:1;letter-spacing:-.41px;cursor:pointer;text-decoration:none;margin-top:12px}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.sec{background:light-dark(rgba(0,122,255,.12),rgba(10,132,255,.2));color:var(--blue)}
+.btn.wa{background:#25d366;color:#fff}
+.btn:active{opacity:.75}
+.res{font-size:15px;color:var(--sec);text-align:center;margin:14px 0 0;min-height:20px}
+.res b{color:var(--label)}
+.big{font-size:76px;line-height:1;font-weight:700;letter-spacing:-1.5px;text-align:center;margin:20px 0 2px;font-variant-numeric:tabular-nums}
+.big small{font-size:22px;font-weight:600;color:var(--sec);letter-spacing:0}
+.emoji{text-align:center;font-size:22px;letter-spacing:2px;margin:10px 0 18px;word-break:break-all}
+.c{text-align:center}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.nav,.nav .t{transition:none}}
+</style></head><body>
+<nav class="nav" id="nav"><button id="back" hidden aria-label="Back"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Quit</button><span class="t" id="nt">Round 3</span><span class="pts" id="np"></span></nav>
+<main id="app"></main>
+<script>
+{
+const I={
+ mic:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 15.3A8.5 8.5 0 0 1 8.7 4 8.5 8.5 0 1 0 20 15.3z"/></svg>',
+ chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+ puck:'<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="9" rx="9" ry="4"/><path d="M3 9v5c0 2.2 4 4 9 4s9-1.8 9-4V9c0 2.2-4 4-9 4s-9-1.8-9-4z" opacity=".75"/></svg>',
+ vinyl:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 13a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-2a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>'
+};
+const CAT={hh:{n:"Hip-Hop",c:"var(--orange)",i:"mic"},tlv:{n:"Tel Aviv Nights",c:"var(--purple)",i:"moon"},st:{n:"Stock Market",c:"var(--green)",i:"chart"},nhl:{n:"NHL ’93–94",c:"var(--blue)",i:"puck"}};
+/* first option = correct; display order is a fixed seeded shuffle, identical on every phone */
+const QS=[
+["nhl","Who won the Stanley Cup in 1994?","New York Rangers","Vancouver Canucks","New Jersey Devils","Toronto Maple Leafs"],
+["st","A stock's “beta” measures…","Its volatility relative to the market","Its dividend growth rate","Its share of index weight","Its insider ownership"],
+["hh","Bone Thugs-n-Harmony are from which city?","Cleveland","Detroit","Chicago","St. Louis"],
+["tlv","Which beach is known as Tel Aviv's gay beach?","Hilton","Gordon","Frishman","Banana"],
+["nhl","Who won the Conn Smythe as playoff MVP in '94?","Brian Leetch","Mark Messier","Mike Richter","Pavel Bure"],
+["st","A stock's “float” is…","Shares available for public trading","Cash a company holds overnight","The gap between bid and ask","Shares reserved for employees"],
+["nhl","How many goals did Pavel Bure score in 1993–94?","60","50","54","66"],
+["tlv","Dizengoff Square's “Fire and Water” fountain is by…","Yaacov Agam","Dani Karavan","Menashe Kadishman","Igael Tumarkin"],
+["hh","Which rapper starred as Bishop in the 1992 film Juice?","Tupac","Ice Cube","Ice-T","LL Cool J"],
+["st","Buying a put option pays off when the stock…","Falls","Rises","Pays a dividend","Splits"],
+["nhl","Who won the Hart Trophy as league MVP in 1993–94?","Sergei Fedorov","Wayne Gretzky","Dominik Hašek","Mark Messier"],
+["tlv","Which old spice-and-deli market became a 2010s bar hotspot?","Levinsky Market","Carmel Market","Hatikva Market","Sarona Market"],
+["nhl","Which two teams played their first season in 1993–94?","Florida Panthers & Mighty Ducks","San Jose Sharks & Tampa Bay Lightning","Ottawa Senators & Tampa Bay Lightning","Nashville Predators & Atlanta Thrashers"],
+["st","On Black Monday, Oct 1987, the Dow fell about…","22%","9%","12%","35%"],
+["hh","Missy Elliott's 1997 debut album?","Supa Dupa Fly","Da Real World","Miss E… So Addictive","Under Construction"],
+["nhl","The Rangers' '94 Cup ended a drought of how many years?","54","40","47","62"],
+["tlv","Mike's Place, the beachfront live-music bar, sat next to which building?","The former US Embassy","The Opera Tower","The Dan Hotel","The Hilton"],
+["st","A “golden cross” is when…","The 50-day average crosses above the 200-day","Gold hits an all-time high","A stock doubles in a year","The Fed cuts rates twice in a row"],
+["nhl","Gretzky broke Gordie Howe's goals record in March '94 against…","Vancouver Canucks","Edmonton Oilers","Calgary Flames","San Jose Sharks"],
+["hh","Which group made “Rebirth of Slick (Cool Like Dat)”?","Digable Planets","The Pharcyde","Souls of Mischief","Arrested Development"],
+["tlv","Lev HaIr, the bar-packed central district, translates as…","Heart of the City","White City","Old North","City Square"],
+["st","The ticker BRK.A belongs to…","Berkshire Hathaway","BlackRock","Broadcom","Brookfield"],
+["nhl","In the '94 playoffs, the 8th-seed San Jose Sharks knocked out…","Detroit Red Wings","Calgary Flames","Chicago Blackhawks","St. Louis Blues"]];
+function rng(s){return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function order(o,seed){const r=rng(seed*7919+17),a=o.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const Q=QS.map((q,i)=>({c:q[0],t:q[1],ans:q[2],opts:order(q.slice(2),i+901)}));
+const MAXR=150,LIMIT=8000,NAME="Beats, Bars & Bulls · Round 3";
+const app=document.getElementById('app'),nav=document.getElementById('nav'),back=document.getElementById('back'),np=document.getElementById('np');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const best=v=>{try{const o=+localStorage.getItem('bbb3-best')||0;if(v!=null&&v>o)localStorage.setItem('bbb3-best',v);return Math.max(o,v||0)}catch(e){return v||0}};
+const sq=(k,cls='sq')=>`<span class="${cls}" style="background:${CAT[k].c}">${I[CAT[k].i]}</span>`;
+const CHECK='<svg class="mark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.4 14.2l-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>';
+const CROSS='<svg class="mark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 12.8l-1.4 1.4L12 13.4l-2.8 2.8-1.4-1.4 2.8-2.8-2.8-2.8 1.4-1.4 2.8 2.8 2.8-2.8 1.4 1.4-2.8 2.8z"/></svg>';
+let S=null,timer=null;
+addEventListener('scroll',()=>nav.classList.toggle('lift',scrollY>30),{passive:true});
+function setNav(inGame){back.hidden=!inGame;np.textContent=inGame?S.pts+' pts':'';scrollTo(0,0);nav.classList.remove('lift')}
+function home(){
+ clearInterval(timer);S=null;setNav(false);
+ const counts={};Q.forEach(q=>counts[q.c]=(counts[q.c]||0)+1);
+ app.innerHTML=`<h1 class="lt">Beats, Bars &amp; Bulls</h1><p class="lede" style="margin-bottom:4px;color:var(--blue);font-weight:600">Round 3</p><p class="lede">${Q.length} questions · 4 choices · speed bonus</p>
+ <div class="hdr">Categories</div><div class="group">`+
+ Object.keys(CAT).map(k=>`<div class="row ic" style="cursor:default">${sq(k)}<span class="txt">${CAT[k].n}</span><span class="val">${counts[k]}</span></div>`).join('')+
+ `</div><div class="ftr">Mixed together. Everyone gets the same questions in the same order.</div>
+ <button class="btn pri" id="go">Start Quiz</button>
+ ${best()?`<p class="res">Your best: <b>${best()}</b> / ${Q.length*MAXR}</p>`:''}`;
+ document.getElementById('go').onclick=start;
+}
+function start(){S={i:0,pts:0,marks:[],done:false};round()}
+function round(){
+ if(S.i>=Q.length)return end();
+ const q=Q[S.i],k=CAT[q.c];S.done=false;setNav(true);
+ app.innerHTML=`<div class="meta"><span>Question ${S.i+1} of ${Q.length}</span><span id="sec">8s</span></div><div class="prog"><i id="tm"></i></div>
+ <div class="card"><div class="tag" style="color:${k.c}">${sq(q.c)}${k.n}</div><h2>${esc(q.t)}</h2></div>
+ <div class="group" id="opts">`+q.opts.map((o,j)=>`<button class="row" data-j="${j}"><span class="txt">${esc(o)}</span></button>`).join('')+`</div><div id="res"></div>`;
+ app.querySelectorAll('#opts .row').forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+ S.t0=Date.now();const tm=document.getElementById('tm'),sec=document.getElementById('sec');clearInterval(timer);
+ timer=setInterval(()=>{const left=Math.max(0,LIMIT-(Date.now()-S.t0));tm.style.width=left/LIMIT*100+'%';sec.textContent=Math.ceil(left/1000)+'s';if(!left)clearInterval(timer)},50);
+}
+function answer(j){
+ if(S.done)return;S.done=true;clearInterval(timer);
+ const q=Q[S.i],rows=[...app.querySelectorAll('#opts .row')],ai=q.opts.indexOf(q.ans),ok=j===ai;
+ const p=ok?100+Math.round(50*Math.max(0,1-(Date.now()-S.t0)/LIMIT)):0;
+ S.pts+=p;S.marks.push(ok?'🟩':'🟥');np.textContent=S.pts+' pts';buzz(ok?30:[60,40,60]);
+ rows.forEach((r,i)=>{r.disabled=true;r.style.cursor='default';if(i===ai){r.classList.add('ok');r.insertAdjacentHTML('beforeend',CHECK)}else if(i===j){r.classList.add('bad');r.insertAdjacentHTML('beforeend',CROSS)}else r.classList.add('dim')});
+ const last=S.i+1>=Q.length;
+ document.getElementById('res').innerHTML=`<p class="res">${ok?'<b>Correct</b> · +'+p+' pts':'Answer: <b>'+esc(q.ans)+'</b>'}</p><button class="btn pri" id="nx">${last?'See Score':'Next'}</button>`;
+ document.getElementById('nx').onclick=()=>{S.i++;round()};
+}
+function end(){
+ const max=Q.length*MAXR,b=best(S.pts);setNav(true);
+ const by={};Q.forEach((q,i)=>{by[q.c]=by[q.c]||[0,0];by[q.c][1]++;if(S.marks[i]==='🟩')by[q.c][0]++});
+ const txt=`🎧 ${NAME}\n${S.pts} / ${max} pts\n${S.marks.join('')}\nYour turn, same questions.`;
+ app.innerHTML=`<div class="big">${S.pts}<small> / ${max}</small></div><div class="emoji">${S.marks.join('')}</div>
+ <p class="res" style="margin:0 0 22px">${S.pts===b?'New personal best':'Your best: <b>'+b+'</b>'}</p>
+ <div class="hdr">By category</div><div class="group">`+
+ Object.keys(CAT).map(k=>`<div class="row ic" style="cursor:default">${sq(k)}<span class="txt">${CAT[k].n}</span><span class="val">${by[k][0]} of ${by[k][1]}</span></div>`).join('')+
+ `</div><div style="height:12px"></div>
+ <a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Send on WhatsApp</a>
+ <button class="btn sec" id="cp">Copy Score</button><button class="btn sec" id="ag">Play Again</button>`;
+ const cp=document.getElementById('cp');
+ cp.onclick=async()=>{try{await navigator.clipboard.writeText(txt);cp.textContent='Copied'}catch(x){cp.textContent='Copy Blocked'}};
+ document.getElementById('ag').onclick=start;
+ buzz([40,60,40]);
+}
+back.onclick=home;
+home();
+}
+</script>
+</body></html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rockies Guessr</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: patio game night, loud and quick
+   IDEA: a national-park trail sign meets a scoreboard
+   PICTURE: the live question card, glacier-lake band with peaks
+   COLOUR and TYPE: glacier teal field, white, slate; red accent; Big Shoulders + Public Sans
+   LAYOUT: one column, band top, 4 stacked answers within thumb reach */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101415);--ink:light-dark(#121618,#f2f5f5);--teal:#0b6e78;--red:#d52b1e;--card:light-dark(#eef3f3,#1b2224);--line:light-dark(#d5dfe0,#2f3a3c);--ok:#1f9d55;--bad:#d52b1e;--mute:light-dark(#5f6a6c,#9aa8aa);--q:light-dark(#13292d,#22313a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--teal);color:#fff;position:relative;padding:18px max(5vw,16px) 46px;overflow:hidden}
+.top h1{font:900 34px/1 "Big Shoulders Display",sans-serif;margin:0;cursor:pointer;position:relative}
+.top small{display:block;font-size:13px;opacity:.9;font-weight:600;position:relative}
+.top svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:44px}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h2{font:900 40px/1.05 "Big Shoulders Display",sans-serif;margin:4px 0 6px;text-wrap:balance}
+p.lead{margin:0 0 18px;color:var(--mute)}
+.mode{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 12px;color:inherit;font:inherit;cursor:pointer}
+.mode:active{transform:scale(.98)}
+.mode b{font:900 28px/1.1 "Big Shoulders Display",sans-serif;display:block}
+.mode span{color:var(--mute);font-size:15px}
+.mode em{float:right;font-style:normal;font-weight:800;color:var(--teal);font-size:14px;margin-top:6px}
+:root[data-theme=dark] .mode em{color:#5cc6cf}
+.hud{display:flex;justify-content:space-between;font-weight:800;font-size:14px;color:var(--mute);margin-bottom:8px}
+.hud .pts{color:var(--ink)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--red);width:100%}
+.q{background:var(--q);color:#fff;border-radius:18px;padding:20px 18px;text-align:center;margin-bottom:14px}
+.q small{display:block;font-size:13px;opacity:.75;font-weight:700;margin-bottom:6px}
+.q strong{font:800 clamp(21px,5.6vw,26px)/1.25 "Public Sans",sans-serif;display:block;text-wrap:balance}
+.opts{display:grid;gap:9px}
+.btn{min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:inherit;font:800 18px/1.2 "Public Sans",sans-serif;cursor:pointer;padding:10px 14px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn small{font-weight:700;font-size:13px;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.big{font:900 clamp(56px,16vw,76px)/1 "Big Shoulders Display",sans-serif;text-align:center;margin:6px 0}
+.big u{text-decoration:none;font-size:.45em;color:var(--mute)}
+.go{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--red);color:#fff;font:900 24px "Big Shoulders Display",sans-serif;cursor:pointer;margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.go.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.go.wa{background:#25d366}
+.go:focus-visible,.btn:focus-visible,.mode:focus-visible{outline:3px solid #f5b800;outline-offset:2px}
+.reveal{min-height:52px;text-align:center;font-weight:700;margin:12px 0 0}
+.reveal .plus{color:var(--ok)}.reveal .zero{color:var(--bad)}
+.final{text-align:center}
+.emoji{font-size:24px;letter-spacing:2px;margin:6px 0 14px;word-break:break-all}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:18px}
+@media(prefers-reduced-motion:reduce){.btn:active,.mode:active{transform:none}}
+</style></head><body>
+<header class="top">
+<h1 id="home">ROCKIES GUESSR</h1><small>BC + Alberta edition · same questions for everyone</small>
+<svg viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#0a5960" d="M0 44L0 30 40 12 70 26 110 4 150 28 190 10 230 30 270 8 310 26 350 14 400 30 400 44z"/>
+<path fill="#fff" opacity=".9" d="M110 4l-10 10 6-1 4 4 5-5 6 2zM270 8l-9 9 6-1 4 3 4-4 6 1zM190 10l-8 8 5 0 4 3 4-4 5 1z"/>
+<path fill="var(--bg)" d="M0 44L0 36 60 28 120 38 200 30 280 38 340 30 400 36 400 44z"/>
+</svg>
+</header>
+<main id="app"></main>
+<script>
+{
+const LAT={Kelowna:49.89,Kamloops:50.67,Lethbridge:49.69,"Medicine Hat":50.04,Calgary:51.05,Banff:51.18,Golden:51.30,Revelstoke:51.00,Jasper:52.87,"Red Deer":52.27,"Williams Lake":52.14,Hinton:53.40,"Prince George":53.92,Edmonton:53.55,Lloydminster:53.28,"Prince Rupert":54.31,"Grande Prairie":55.17,Smithers:54.78,"Dawson Creek":55.76,"Fort McMurray":56.73,Tofino:49.15,Vancouver:49.28,Victoria:48.43,Cranbrook:49.51,Whistler:50.12,Penticton:49.49,"Fort St. John":56.25};
+const NORTH=[["Kelowna","Kamloops","Lethbridge","Medicine Hat"],["Calgary","Banff","Golden","Revelstoke"],["Jasper","Red Deer","Williams Lake","Hinton"],["Prince George","Edmonton","Lloydminster","Prince Rupert"],["Grande Prairie","Smithers","Dawson Creek","Fort McMurray"],["Tofino","Vancouver","Victoria","Cranbrook"],["Whistler","Lethbridge","Kelowna","Penticton"],["Red Deer","Williams Lake","Jasper","Banff"],["Edmonton","Prince George","Hinton","Lloydminster"],["Fort St. John","Grande Prairie","Smithers","Prince Rupert"]];
+/* first option = correct; display order is a fixed seeded shuffle, identical on every phone */
+const TRAIL=[
+["Which of these towns is in Alberta?","Drumheller","Revelstoke","Golden","Cranbrook"],
+["Which of these towns is in BC?","Fernie","Canmore","Hinton","Pincher Creek"],
+["Which national park is in Alberta?","Waterton Lakes","Yoho","Kootenay","Glacier"],
+["Highest peak in the Canadian Rockies?","Mount Robson","Mount Assiniboine","Mount Temple","Mount Rundle"],
+["Alberta's highest mountain?","Mount Columbia","Mount Robson","Mount Edith Cavell","Mount Rundle"],
+["Emerald Lake is in which park?","Yoho","Banff","Jasper","Waterton Lakes"],
+["Which river runs through Edmonton?","North Saskatchewan","Bow","Athabasca","Red Deer"],
+["Calgary's two rivers: the Elbow and the…","Bow","Oldman","Peace","Milk"],
+["Kelowna sits on which lake?","Okanagan","Kootenay","Shuswap","Arrow"],
+["Haida Gwaii used to be called the…","Queen Charlotte Islands","Gulf Islands","Discovery Islands","Broughton Islands"],
+["The Trans-Canada crosses the BC–AB border at which pass?","Kicking Horse Pass","Crowsnest Pass","Yellowhead Pass","Rogers Pass"],
+["Fort McMurray sits on which river?","Athabasca","North Saskatchewan","Peace","Bow"]];
+const MUSIC=[
+["Michael Bublé grew up in which BC city?","Burnaby","Kelowna","Prince George","Nanaimo"],
+["Joni Mitchell was born in which Alberta town?","Fort Macleod","Hanna","Canmore","Jasper"],
+["Nickelback formed in Hanna, AB. Which town is closest to Hanna?","Drumheller","Banff","Lethbridge","Grande Prairie"],
+["Carly Rae Jepsen is from Mission. Which region is that?","Fraser Valley","Okanagan","Kootenays","Comox Valley"],
+["Diana Krall was born in Nanaimo, on which island?","Vancouver Island","Salt Spring Island","Haida Gwaii","Bowen Island"],
+["Tegan and Sara are twins from which city?","Calgary","Edmonton","Red Deer","Vancouver"],
+["k.d. lang grew up in tiny Consort, near which border?","Saskatchewan","Montana","BC","NWT"],
+["Nelly Furtado is from which provincial capital?","Victoria","Edmonton","Regina","Winnipeg"],
+["Corb Lund sings southern Alberta ranch life. His hometown?","Taber","Peace River","Fort McMurray","Whistler"],
+["Hedley formed in which BC city?","Abbotsford","Kamloops","Penticton","Terrace"],
+["Feist spent her teens in which city before Toronto?","Calgary","Edmonton","Victoria","Kelowna"],
+["Ian Tyson, of “Four Strong Winds”, was born in which city?","Victoria","Calgary","Red Deer","Vernon"]];
+function rng(s){return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function order(opts,seed){const r=rng(seed*7919+17),a=opts.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const GAMES={
+ trail:{name:"Trail Map",desc:"Parks, peaks, rivers and passes of BC and Alberta.",tag:"Where in the West?",qs:TRAIL.map((q,i)=>({t:q[0],ans:q[1],opts:order(q.slice(1),i+1)}))},
+ north:{name:"Furthest North",desc:"Four towns. Tap the one furthest north.",tag:"Which is furthest north?",qs:NORTH.map((o,i)=>({t:"⬆",ans:o.reduce((a,b)=>LAT[b]>LAT[a]?b:a),opts:order(o,i+31),lat:1}))},
+ music:{name:"Rock the Map",desc:"Canadian musicians meet BC and Alberta geography.",tag:"Canadian music × map",qs:MUSIC.map((q,i)=>({t:q[0],ans:q[1],opts:order(q.slice(1),i+61)}))}
+};
+const MAXR=150,LIMIT=8000;
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const best=(k,v)=>{try{const o=+localStorage.getItem('rg-'+k)||0;if(v!=null&&v>o)localStorage.setItem('rg-'+k,v);return Math.max(o,v||0)}catch(e){return v||0}};
+let S=null,timer=null;
+function home(){
+ clearInterval(timer);S=null;
+ app.innerHTML=`<h2>Pick a game</h2><p class="lead">4 choices, tap fast. Speed bonus, so no googling.</p>`+
+ Object.entries(GAMES).map(([k,g])=>`<button class="mode" data-k="${k}"><em>${best(k)?'Best '+best(k):g.qs.length+' rounds'}</em><b>${g.name}</b><span>${g.desc}</span></button>`).join('')+
+ `<p class="note">Everyone gets the identical questions and answer order.</p>`;
+ app.querySelectorAll('.mode').forEach(b=>b.onclick=()=>start(b.dataset.k));
+}
+function start(k){S={k,i:0,pts:0,marks:[]};round()}
+function round(){
+ const g=GAMES[S.k];if(S.i>=g.qs.length)return end();
+ const q=g.qs[S.i];
+ app.innerHTML=`<div class="hud"><span>${g.name} · ${S.i+1}/${g.qs.length}</span><span class="pts">${S.pts} pts</span></div><div class="bar"><i></i></div>
+ <div class="q"><small>${g.tag}</small><strong>${esc(q.t)}</strong></div><div class="opts">`+
+ q.opts.map((o,j)=>`<button class="btn" data-j="${j}"><span>${esc(o)}</span></button>`).join('')+`</div><div class="reveal"></div>`;
+ app.querySelectorAll('.btn').forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+ S.t0=Date.now();const bar=app.querySelector('.bar i');clearInterval(timer);
+ timer=setInterval(()=>{const f=Math.max(0,1-(Date.now()-S.t0)/LIMIT);bar.style.width=f*100+'%';if(!f)clearInterval(timer)},50);
+}
+function answer(j){
+ const g=GAMES[S.k],q=g.qs[S.i];clearInterval(timer);
+ const btns=[...app.querySelectorAll('.btn')];btns.forEach(b=>b.disabled=true);
+ const ok=q.opts[j]===q.ans,p=ok?100+Math.round(50*Math.max(0,1-(Date.now()-S.t0)/LIMIT)):0;
+ S.pts+=p;S.marks.push(ok?'🟩':'🟥');buzz(ok?30:[60,40,60]);
+ btns[j].classList.add(ok?'ok':'bad');btns[q.opts.indexOf(q.ans)].classList.add('ok');
+ if(q.lat)btns.forEach((b,i)=>b.insertAdjacentHTML('beforeend',`<small>${LAT[q.opts[i]].toFixed(2)}° N</small>`));
+ app.querySelector('.hud .pts').textContent=S.pts+' pts';
+ const last=S.i+1>=g.qs.length;
+ app.querySelector('.reveal').innerHTML=`${ok?'Yes!':'Nope, it’s '+esc(q.ans)+'.'} <span class="${p?'plus':'zero'}">+${p}</span><button class="go" id="nx">${last?'SEE SCORE':'NEXT'}</button>`;
+ document.getElementById('nx').onclick=()=>{S.i++;round()};
+}
+function end(){
+ const g=GAMES[S.k],max=g.qs.length*MAXR,b=best(S.k,S.pts);
+ const txt=`🏔️ Rockies Guessr: ${g.name}\n${S.pts} / ${max} pts\n${S.marks.join('')}\nYour turn, same questions.`;
+ app.innerHTML=`<div class="final"><h2>${g.name}</h2><div class="big">${S.pts}<u> / ${max}</u></div><div class="emoji">${S.marks.join('')}</div>
+ <p class="lead">${S.pts===b?'New personal best.':'Best: '+b}</p>
+ <a class="go wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">SEND ON WHATSAPP</a>
+ <button class="go alt" id="cp">COPY SCORE</button><button class="go alt" id="ag">PLAY AGAIN</button><button class="go alt" id="hm">ALL GAMES</button></div>`;
+ document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent='COPIED'}catch(x){e.target.textContent='COPY BLOCKED'}};
+ document.getElementById('ag').onclick=()=>start(S.k);
+ document.getElementById('hm').onclick=home;
+ buzz([40,60,40]);
+}
+document.getElementById('home').onclick=home;
+home();
+}
+</script>
+</body></html>

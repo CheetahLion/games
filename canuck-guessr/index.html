@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canuck Guessr</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: patio game night, loud and quick, a scoreboard you shout at
+   IDEA: a hockey-arena scoreboard + highway sign
+   PICTURE: the live game card itself, big tap targets
+   COLOUR and TYPE: flag red field, white ice, near-black boards; Big Shoulders + Public Sans
+   LAYOUT: one column, red band top, game below, thumbs-reach buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f4f4f4);--red:#d52b1e;--card:light-dark(#f3f1ef,#1f1e1d);--line:light-dark(#dedad6,#353330);--ok:#1f9d55;--bad:#d52b1e;--mute:light-dark(#6b6661,#a39e98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--red);color:#fff;padding:18px max(5vw,16px) 16px;display:flex;align-items:center;gap:12px}
+.top svg{width:38px;height:38px;flex:none}
+.top h1{font:900 34px/1 "Big Shoulders Display",sans-serif;margin:0;letter-spacing:.5px;cursor:pointer}
+.top small{display:block;font-size:13px;opacity:.85;font-weight:600}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h2{font:900 40px/1.05 "Big Shoulders Display",sans-serif;margin:4px 0 6px;text-wrap:balance}
+p.lead{margin:0 0 18px;color:var(--mute)}
+.mode{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 12px;color:inherit;font:inherit;cursor:pointer;transition:transform .08s}
+.mode:active{transform:scale(.98)}
+.mode b{font:900 28px/1.1 "Big Shoulders Display",sans-serif;display:block}
+.mode span{color:var(--mute);font-size:15px}
+.mode em{float:right;font-style:normal;font-weight:800;color:var(--red);font-size:14px;margin-top:6px}
+.hud{display:flex;justify-content:space-between;font-weight:800;font-size:14px;color:var(--mute);margin-bottom:8px}
+.hud .pts{color:var(--ink)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--red);width:100%}
+.q{background:#141414;color:#fff;border-radius:18px;padding:22px 18px;text-align:center;margin-bottom:16px}
+:root[data-theme=dark] .q{background:#2a2826}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .q{background:#2a2826}}
+.q small{display:block;font-size:13px;opacity:.7;font-weight:600;margin-bottom:4px}
+.q strong{font:900 clamp(34px,10vw,48px)/1.05 "Big Shoulders Display",sans-serif;display:block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.btn{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:inherit;font:800 17px/1.1 "Public Sans",sans-serif;cursor:pointer;padding:6px 4px}
+.btn small{display:block;font-weight:600;font-size:11px;color:var(--mute);margin-top:2px}
+.btn:active{transform:scale(.96)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.ok small{color:#fff}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}.btn.bad small{color:#fff}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.duo .btn{min-height:120px;font:900 30px/1.05 "Big Shoulders Display",sans-serif}
+.duo .btn small{font:600 13px "Public Sans",sans-serif}
+.big{font:900 clamp(52px,16vw,72px)/1 "Big Shoulders Display",sans-serif;text-align:center;margin:6px 0}
+.big u{text-decoration:none;font-size:.45em;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.row{display:flex;gap:8px;margin:8px 0 14px}.row .btn{flex:1}
+.go{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--red);color:#fff;font:900 24px "Big Shoulders Display",sans-serif;cursor:pointer;margin-top:6px}
+.go.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.go:focus-visible,.btn:focus-visible,.mode:focus-visible{outline:3px solid #f5b800;outline-offset:2px}
+.reveal{min-height:52px;text-align:center;font-weight:700;margin:12px 0 0}
+.reveal .plus{color:var(--ok)}.reveal .zero{color:var(--bad)}
+.final{text-align:center}
+.emoji{font-size:24px;letter-spacing:2px;margin:6px 0 16px;word-break:break-all}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:18px}
+@media(prefers-reduced-motion:reduce){.mode,.btn{transition:none}.btn:active,.mode:active{transform:none}}
+</style></head><body>
+<header class="top">
+<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d="M50 4l-9 17-10-5 4 27-14-15-3 9-14-3 6 17-6 3 24 19-3 9 23-3v20h4V80l23 3-3-9 24-19-6-3 6-17-14 3-3-9-14 15 4-27-10 5z"/></svg>
+<div><h1 id="home">CANUCK GUESSR</h1><small>Same questions for everyone. Fixed order. Medium-hard.</small></div>
+</header>
+<main id="app"></main>
+<script>
+{
+const C={Vancouver:[49.28,-123.12],Victoria:[48.43,-123.37],Calgary:[51.05,-114.07],Edmonton:[53.55,-113.49],Saskatoon:[52.13,-106.67],Regina:[50.45,-104.61],Winnipeg:[49.90,-97.14],"Thunder Bay":[48.38,-89.25],Toronto:[43.65,-79.38],Ottawa:[45.42,-75.70],Montreal:[45.50,-73.57],"Quebec City":[46.81,-71.21],Halifax:[44.65,-63.57],"St. John's":[47.56,-52.71],Fredericton:[45.96,-66.64],Charlottetown:[46.24,-63.13],Moncton:[46.09,-64.77],Sudbury:[46.49,-80.99],"Prince George":[53.92,-122.75],Whitehorse:[60.72,-135.06],Yellowknife:[62.45,-114.37],Iqaluit:[63.75,-68.52],Kamloops:[50.67,-120.33]};
+const PROV=[["BC","Brit. Col."],["AB","Alberta"],["SK","Sask."],["MB","Manitoba"],["ON","Ontario"],["QC","Québec"],["NB","N. Bruns."],["NS","N. Scotia"],["PE","P.E.I."],["NL","Nfld & Lab."],["YT","Yukon"],["NT","N.W.T."],["NU","Nunavut"]];
+const PIN=[["Rouyn-Noranda","QC"],["Kenora","ON"],["Antigonish","NS"],["Gimli","MB"],["Swift Current","SK"],["Hay River","NT"],["Campbellton","NB"],["Cambridge Bay","NU"],["Corner Brook","NL"],["Grande Prairie","AB"],["Summerside","PE"],["Haines Junction","YT"]];
+const NORTH=[["Vancouver","Winnipeg"],["Victoria","Thunder Bay"],["Halifax","Ottawa"],["St. John's","Quebec City"],["Ottawa","Montreal"],["Prince George","Edmonton"],["Fredericton","Charlottetown"],["Sudbury","Moncton"],["Regina","Calgary"],["Yellowknife","Whitehorse"],["Toronto","Halifax"],["Iqaluit","Yellowknife"]];
+const DIST=[["Calgary","Edmonton"],["Toronto","Winnipeg"],["Vancouver","Halifax"],["Montreal","St. John's"],["Ottawa","Quebec City"],["Whitehorse","Iqaluit"],["Thunder Bay","Toronto"],["Yellowknife","Edmonton"],["Regina","Saskatoon"],["Victoria","St. John's"]];
+const km=(a,b)=>{const r=Math.PI/180,[la1,lo1]=C[a],[la2,lo2]=C[b];const d=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return Math.round(12742*Math.asin(Math.sqrt(d)))};
+const GAMES={
+ pin:{name:"Province Pinpoint",desc:"A real town. Tap its province or territory.",n:PIN.length,max:150},
+ north:{name:"True North",desc:"Two cities. Tap the one further north.",n:NORTH.length,max:150},
+ dist:{name:"Distance Darts",desc:"Guess the straight-line distance in km.",n:DIST.length,max:1000}
+};
+const app=document.getElementById('app');
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const best=(k,v)=>{try{const o=+localStorage.getItem('cg-'+k)||0;if(v!=null&&v>o)localStorage.setItem('cg-'+k,v);return Math.max(o,v||0)}catch(e){return v||0}};
+let S=null,timer=null;
+const LIMIT=8000;
+function home(){
+ clearInterval(timer);S=null;
+ app.innerHTML=`<h2>Pick a game</h2><p class="lead">Play one each, then send your score. Speed bonus on the first two, so no googling.</p>`+
+ Object.entries(GAMES).map(([k,g])=>`<button class="mode" data-k="${k}"><em>${best(k)?'Best '+best(k):g.n+' rounds'}</em><b>${g.name}</b><span>${g.desc}</span></button>`).join('')+
+ `<p class="note">Everyone gets the identical questions in the identical order.</p>`;
+ app.querySelectorAll('.mode').forEach(b=>b.onclick=()=>start(b.dataset.k));
+}
+function start(k){S={k,i:0,pts:0,marks:[]};round()}
+function hud(){const g=GAMES[S.k];return `<div class="hud"><span>${g.name} · ${S.i+1}/${g.n}</span><span class="pts">${S.pts} pts</span></div>`}
+function startTimer(){S.t0=Date.now();const bar=app.querySelector('.bar i');clearInterval(timer);timer=setInterval(()=>{const f=Math.max(0,1-(Date.now()-S.t0)/LIMIT);bar.style.width=f*100+'%';if(!f)clearInterval(timer)},50)}
+function bonus(){return Math.round(50*Math.max(0,1-(Date.now()-S.t0)/LIMIT))}
+function round(){
+ const g=GAMES[S.k];if(S.i>=g.n)return end();
+ if(S.k==='pin'){
+  const [town]=PIN[S.i];
+  app.innerHTML=hud()+`<div class="bar"><i></i></div><div class="q"><small>Which province or territory?</small><strong>${town}</strong></div><div class="grid">`+
+  PROV.map(([c,n])=>`<button class="btn" data-c="${c}">${c}<small>${n}</small></button>`).join('')+`</div><div class="reveal"></div>`;
+  app.querySelectorAll('.btn').forEach(b=>b.onclick=()=>answerPin(b));startTimer();
+ }else if(S.k==='north'){
+  const [a,b]=NORTH[S.i];
+  app.innerHTML=hud()+`<div class="bar"><i></i></div><div class="q"><small>Which is further north?</small><strong>⬆</strong></div><div class="duo">`+
+  [a,b].map(c=>`<button class="btn" data-c="${c}">${c}</button>`).join('')+`</div><div class="reveal"></div>`;
+  app.querySelectorAll('.btn').forEach(x=>x.onclick=()=>answerNorth(x));startTimer();
+ }else{
+  const [a,b]=DIST[S.i];S.g=1500;
+  app.innerHTML=hud()+`<div class="bar"><i style="width:${S.i/g.n*100}%"></i></div><div class="q"><small>Straight line, as the goose flies</small><strong>${a} → ${b}</strong></div>
+  <div class="big"><span id="gv">1500</span> <u>km</u></div>
+  <input type="range" id="sl" min="0" max="6000" step="10" value="1500" aria-label="Distance guess in km">
+  <div class="row"><button class="btn" data-d="-100">−100</button><button class="btn" data-d="-10">−10</button><button class="btn" data-d="10">+10</button><button class="btn" data-d="100">+100</button></div>
+  <button class="go" id="lock">LOCK IT IN</button><div class="reveal"></div>`;
+  const sl=document.getElementById('sl'),gv=document.getElementById('gv');
+  const set=v=>{S.g=Math.max(0,Math.min(6000,v));sl.value=S.g;gv.textContent=S.g.toLocaleString()};
+  sl.oninput=()=>set(+sl.value);
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>set(S.g+ +b.dataset.d));
+  document.getElementById('lock').onclick=answerDist;
+ }
+}
+function lockAll(){app.querySelectorAll('.btn,.go,input').forEach(b=>b.disabled=true);clearInterval(timer)}
+function next(){const r=app.querySelector('.reveal');r.insertAdjacentHTML('beforeend',`<button class="go" id="nx">${S.i+1>=GAMES[S.k].n?'SEE SCORE':'NEXT'}</button>`);document.getElementById('nx').onclick=()=>{S.i++;round()}}
+function answerPin(b){
+ const [town,ans]=PIN[S.i];lockAll();const ok=b.dataset.c===ans;const p=ok?100+bonus():0;S.pts+=p;S.marks.push(ok?'🟩':'🟥');
+ b.classList.add(ok?'ok':'bad');app.querySelector(`[data-c="${ans}"]`).classList.add('ok');buzz(ok?30:[60,40,60]);
+ const n=PROV.find(x=>x[0]===ans)[1];
+ app.querySelector('.reveal').innerHTML=`${town} is in ${n}. <span class="${p?'plus':'zero'}">+${p}</span>`;
+ app.querySelector('.hud .pts').textContent=S.pts+' pts';next();
+}
+function answerNorth(b){
+ const [a,c]=NORTH[S.i];lockAll();const ans=C[a][0]>C[c][0]?a:c;const ok=b.dataset.c===ans;const p=ok?100+bonus():0;S.pts+=p;S.marks.push(ok?'🟩':'🟥');
+ b.classList.add(ok?'ok':'bad');app.querySelector(`[data-c="${ans}"]`).classList.add('ok');buzz(ok?30:[60,40,60]);
+ app.querySelectorAll('.duo .btn').forEach(x=>x.insertAdjacentHTML('beforeend',`<small>${C[x.dataset.c][0].toFixed(2)}° N</small>`));
+ app.querySelector('.reveal').innerHTML=`${ans} wins by ${Math.abs(C[a][0]-C[c][0]).toFixed(2)}°. <span class="${p?'plus':'zero'}">+${p}</span>`;
+ app.querySelector('.hud .pts').textContent=S.pts+' pts';next();
+}
+function answerDist(){
+ const [a,b]=DIST[S.i];lockAll();const act=km(a,b),g=S.g;
+ const p=g<=0?0:Math.round(1000*Math.exp(-2.5*Math.abs(Math.log(g/act))));S.pts+=p;
+ S.marks.push(p>=800?'🎯':p>=500?'🟩':p>=200?'🟨':'🟥');buzz(p>=500?30:[60,40,60]);
+ const off=Math.round(Math.abs(g-act));
+ app.querySelector('.reveal').innerHTML=`Actual: <b>${act.toLocaleString()} km</b> · off by ${off.toLocaleString()} km. <span class="${p?'plus':'zero'}">+${p}</span>`;
+ app.querySelector('.hud .pts').textContent=S.pts+' pts';next();
+}
+function end(){
+ const g=GAMES[S.k],max=g.n*g.max,b=best(S.k,S.pts);
+ const txt=`🍁 Canuck Guessr: ${g.name}\n${S.pts} / ${max} pts\n${S.marks.join('')}\nYour turn, same questions.`;
+ app.innerHTML=`<div class="final"><h2>${g.name}</h2><div class="big">${S.pts}<u> / ${max}</u></div><div class="emoji">${S.marks.join('')}</div>
+ <p class="lead">${S.pts===b?'New personal best.':'Best: '+b}</p>
+ <a class="go" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#25d366" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">SEND ON WHATSAPP</a>
+ <button class="go alt" id="cp">COPY SCORE</button><button class="go alt" id="ag">PLAY AGAIN</button><button class="go alt" id="hm">ALL GAMES</button></div>`;
+ document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText(txt);e.target.textContent='COPIED'}catch(x){e.target.textContent='COPY BLOCKED'}};
+ document.getElementById('ag').onclick=()=>start(S.k);
+ document.getElementById('hm').onclick=home;
+ buzz([40,60,40]);
+}
+document.getElementById('home').onclick=home;
+home();
+}
+</script>
+</body></html>

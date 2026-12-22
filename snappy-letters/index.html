@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snappy Letters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, warm, a kid's handheld game — big targets, few words
+   IDEA: a pocket game console where you trace pixel letters on a sandy pond bank
+   PICTURE: the tracing grid itself, with Snappy the snapping turtle pacing above it
+   COLOUR and TYPE: pond blue ground, sand paper grid, shell green, coral accent; Pixelify Sans + Rubik for Hebrew glyphs
+   LAYOUT: one column console: title, turtle stage, coach bubble, reference + guide, grid, tools, letter strip */
+:root{color-scheme:light dark;--bg:light-dark(#9fd3ea,#0d1f2e);--pond:light-dark(#2f7fb0,#16405e);--paper:light-dark(#fff6df,#1c2c3b);--cell:light-dark(#f6e8c3,#24384a);--ink:light-dark(#15212b,#eef6fb);--soft:light-dark(#5b6b76,#9fb3c2);--accent:#ff6b4a;--shell:#3a7d44;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Pixelify Sans","Rubik",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,canvas{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.px{box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px;display:grid;gap:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#title{image-rendering:pixelated;display:block}
+.lang{display:flex;gap:8px}
+.lang button{min-width:52px;min-height:44px;background:var(--paper);border:0;padding:0 10px;font-weight:700}
+.lang button[aria-pressed=true]{background:var(--sun);color:#15212b}
+</style>
+<div class="wrap">
+<header>
+  <canvas id="title" aria-label="Snappy Letters" role="img"></canvas>
+  <div class="lang">
+    <button class="px" id="sound" aria-pressed="false" aria-label="Sound"><i data-ic="mute"></i></button>
+    <button class="px" id="lang-en" aria-pressed="true" aria-label="English letters">A</button>
+    <button class="px" id="lang-he" aria-pressed="false" style="font-family:Rubik,sans-serif" aria-label="Hebrew letters">א</button>
+  </div>
+</header>
+
+<style>
+.stage{position:relative;background:var(--pond);height:132px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation}
+.badge{position:absolute;top:8px;left:10px;background:var(--paper);color:var(--ink);padding:2px 10px;font-size:15px;font-weight:700;pointer-events:none}
+.bar{position:absolute;top:12px;right:12px;width:96px;height:12px;background:#0003;pointer-events:none}
+.bar i{display:block;height:100%;background:var(--sun);width:0;transition:width .6s}
+.coach{position:relative;background:var(--paper);padding:12px 14px;min-height:58px;font-size:18px;font-weight:500;margin-top:-4px}
+.coach::before{content:"";position:absolute;top:-14px;left:var(--tip,50%);border:8px solid transparent;border-bottom:8px solid var(--paper)}
+</style>
+<section class="stage px" id="stage">
+  <canvas id="turtle" aria-label="Snappy the snapping turtle. Tap to make him snap."></canvas>
+  <span class="badge px" id="badge">Egg</span>
+  <span class="bar" title="Growth to next surprise"><i id="bar"></i></span>
+  <p class="coach px" id="coach" dir="auto" aria-live="polite"></p>
+</section>
+
+<style>
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ref{background:var(--paper);padding:8px 10px;display:flex;align-items:center;gap:10px}
+.ref canvas{image-rendering:pixelated;display:block}
+.ref b{font:700 40px/1 Rubik,sans-serif}
+.ref small{display:block;font-size:14px;color:var(--soft);line-height:1.2}
+.ref .em{font-size:26px;line-height:1}
+.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.guide p{grid-column:1/-1;margin:0;font-size:14px;color:var(--ink);font-weight:700}
+.guide button{min-height:48px;background:var(--paper);border:0;display:grid;place-items:center;gap:2px;font-size:14px;padding:4px}
+.guide button span{width:22px;height:22px;background:#7a8db3}
+.guide button[aria-pressed=true]{background:var(--sun);color:#15212b}
+.board{display:grid;place-items:center;padding:12px;background:var(--paper)}
+#grid{display:block;touch-action:none;image-rendering:pixelated}
+</style>
+<section class="top">
+  <div class="ref px" aria-label="Reference letter">
+    <canvas id="refpx"></canvas>
+    <div><b id="refch">A</b><small id="refname">A</small><span class="em" id="refem"></span></div>
+  </div>
+  <div class="guide" role="group" aria-label="Tracing guide">
+    <p>Guide</p>
+    <button class="px" data-g="strong" aria-label="Strong guide"><span style="opacity:.6"></span></button>
+    <button class="px" data-g="light" aria-label="Light guide"><span style="opacity:.2"></span></button>
+    <button class="px" data-g="none"><span style="background:transparent;outline:3px dashed var(--soft);outline-offset:-3px"></span></button>
+  </div>
+</section>
+
+<section class="board px"><canvas id="grid" aria-label="Tracing grid"></canvas></section>
+
+<style>
+.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tools button{min-height:52px;background:var(--paper);border:0;font-size:15px;font-weight:700;padding:4px}
+.tools button[aria-pressed=true]{background:var(--sun);color:#15212b}
+.lang i{display:block;width:24px;height:24px;margin:auto}.lang svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.tools #done{background:var(--accent);color:#fff}
+.tools i{display:block;width:30px;height:30px;margin:auto}.tools svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.guide button span{width:24px!important;height:24px!important}
+.lang button{font-size:22px}
+.nav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center}
+.nav>button{min-height:52px;background:var(--paper);border:0;font-size:22px;font-weight:700}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 6px 10px}
+.strip button{flex:none;scroll-snap-align:center;width:50px;height:62px;border:0;background:var(--paper);display:grid;place-items:center;padding:2px}
+.strip button b{font:700 24px/1 Rubik,sans-serif}
+.strip button i{font-style:normal;font-size:12px;color:#d38b00;letter-spacing:1px;min-height:14px}
+.strip button[aria-current=true]{background:var(--sun);color:#15212b}
+details{background:var(--paper);padding:12px 14px;font-size:15px}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+details button{min-height:44px;border:0;background:var(--accent);color:#fff;padding:0 16px;font-weight:700;margin-top:6px}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9}
+</style>
+<section class="tools">
+  <button class="px" id="hear" aria-label="Hear the letter"><i data-ic="talk"></i></button>
+  <button class="px" id="watch" aria-label="Watch me draw"><i data-ic="watch"></i></button>
+  <button class="px" id="draw" aria-pressed="true" aria-label="Draw"><i data-ic="draw"></i></button>
+  <button class="px" id="erase" aria-pressed="false" aria-label="Eraser"><i data-ic="erase"></i></button>
+  <button class="px" id="clear" aria-label="Clear"><i data-ic="clear"></i></button>
+  <button class="px" id="done" aria-label="Done"><i data-ic="done"></i></button>
+</section>
+<section class="nav">
+  <button class="px" id="prev" aria-label="Previous letter">‹</button>
+  <div class="strip" id="strip"></div>
+  <button class="px" id="next" aria-label="Next letter">›</button>
+</section>
+<details class="px">
+  <summary>For grown-ups</summary>
+  <p>Trace each letter on the pixel grid. Pick a guide (strong, light or none). Finishing a letter moves on to the next one. Each correct letter grows Snappy (a crown at size 10, sunglasses at 20). Stars: 1 with the strong guide, 2 with light, 3 with none. "Watch me" shows a stroke order; "Hear" says the letter. Sound starts off so music can keep playing; tap the speaker to turn it on. A letter only passes when every pixel is green and none are red. Progress stays on this device.</p>
+  <button id="reset">Reset progress</button>
+</details>
+</div>
+<style>
+#stage .coach{position:absolute;left:10px;right:10px;top:8px;margin:0;padding:5px 10px;font-size:15px;line-height:1.3;min-height:0;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .3s;pointer-events:none;z-index:2}
+#stage .coach.show{opacity:1;transform:none}
+#stage .coach::before{content:none}
+.strip{position:relative}
+</style>
+<canvas id="fx"></canvas>
+<span id="probe" style="position:absolute;width:1px;height:1px;background:var(--cell);opacity:0;pointer-events:none"></span>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const COLS=7,ROWS=9,OX=1,OY=1;
+const ICONS={mute:"....#..../...##..../#####..../#####.#.#/#####..#./#####.#.#/#####..../...##..../....#....",
+talk:"........./.#######./#.......#/#.#.#.#.#/#.......#/.#######./..#....../.#......./.........",
+draw:"......##./.....####/....####./...####../..####.../.####..../####...../##......./#........",
+hear:"....#..../...##.#../#####..#./#####.#.#/#####.#.#/#####.#.#/#####..#./...##.#../....#....",
+watch:"........./..#####../.#.....#./#..###..#/#..###..#/#..###..#/.#.....#./..#####../.........",
+erase:"##.....##/###...###/.###.###./..#####../...###.../..#####../.###.###./###...###/##.....##",
+clear:"..#####../#########/........./.#######./.#.#.#.#./.#.#.#.#./.#.#.#.#./.#.#.#.#./.#######.",
+done:"........./........#/.......##/......##./#....##../##..##.../.####..../..##...../........."};
+const setIcon=(el,n)=>{el.dataset.ic=n;paintIcon(el)};const paintIcon=el=>{const rows=ICONS[el.dataset.ic].split('/');let r='';rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}));el.innerHTML=`<svg viewBox="0 0 9 9" fill="currentColor" aria-hidden="true">${r}</svg>`};document.querySelectorAll('[data-ic]').forEach(paintIcon);
+const store={get(){try{return JSON.parse(localStorage.getItem('snappy-letters-v1'))||null}catch(e){return null}},set(v){try{localStorage.setItem('snappy-letters-v1',JSON.stringify(v))}catch(e){}}};
+
+/* ---------- letters (5x7 pixel bitmaps) ---------- */
+const EN_B={A:".###./#...#/#...#/#####/#...#/#...#/#...#",B:"####./#...#/#...#/####./#...#/#...#/####.",C:".###./#...#/#..../#..../#..../#...#/.###.",D:"####./#...#/#...#/#...#/#...#/#...#/####.",E:"#####/#..../#..../####./#..../#..../#####",F:"#####/#..../#..../####./#..../#..../#....",G:".###./#...#/#..../#.###/#...#/#...#/.###.",H:"#...#/#...#/#...#/#####/#...#/#...#/#...#",I:"#####/..#../..#../..#../..#../..#../#####",J:"..###/...#./...#./...#./...#./#..#./.##..",K:"#...#/#..#./#.#../##.../#.#../#..#./#...#",L:"#..../#..../#..../#..../#..../#..../#####",M:"#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#",N:"#...#/#...#/##..#/#.#.#/#..##/#...#/#...#",O:".###./#...#/#...#/#...#/#...#/#...#/.###.",P:"####./#...#/#...#/####./#..../#..../#....",Q:".###./#...#/#...#/#...#/#.#.#/#..#./.##.#",R:"####./#...#/#...#/####./#.#../#..#./#...#",S:".####/#..../#..../.###./....#/....#/####.",T:"#####/..#../..#../..#../..#../..#../..#..",U:"#...#/#...#/#...#/#...#/#...#/#...#/.###.",V:"#...#/#...#/#...#/#...#/#...#/.#.#./..#..",W:"#...#/#...#/#...#/#.#.#/#.#.#/#.#.#/.#.#.",X:"#...#/#...#/.#.#./..#../.#.#./#...#/#...#",Y:"#...#/#...#/.#.#./..#../..#../..#../..#..",Z:"#####/....#/...#./..#../.#.../#..../#####"};
+const EN_W={A:["Apple","🍎"],B:["Bear","🐻"],C:["Cat","🐱"],D:["Dog","🐶"],E:["Elephant","🐘"],F:["Fish","🐟"],G:["Giraffe","🦒"],H:["Hat","🎩"],I:["Ice cream","🍦"],J:["Juice","🧃"],K:["Kite","🪁"],L:["Lion","🦁"],M:["Moon","🌙"],N:["Nose","👃"],O:["Octopus","🐙"],P:["Pizza","🍕"],Q:["Queen","👑"],R:["Rocket","🚀"],S:["Sun","☀️"],T:["Turtle","🐢"],U:["Umbrella","☂️"],V:["Volcano","🌋"],W:["Whale","🐳"],X:["Fox (ends in X)","🦊"],Y:["Yo-yo","🪀"],Z:["Zebra","🦓"]};
+const HE=[["א","Alef","אָלֶף","אַרְיֵה","🦁","#...#/.#..#/..#.#/.#.#./.#..#/#...#/#...#"],["ב","Bet","בֵּית","בַּיִת","🏠","####./...#./...#./...#./...#./...#./#####"],["ג","Gimel","גִּימֶל","גָּמָל","🐪",".###./...#./...#./...#./..##./.#.#./#..#."],["ד","Dalet","דָּלֶת","דָּג","🐟","#####/...#./...#./...#./...#./...#./...#."],["ה","He","הֵא","הַר","⛰️","#####/....#/....#/#...#/#...#/#...#/#...#"],["ו","Vav","וָו","וֶרֶד","🌹",".##../..#../..#../..#../..#../..#../..#.."],["ז","Zayin","זַיִן","זֶבְּרָה","🦓",".###./..#../..#../..#../..#../..#../..#.."],["ח","Het","חֵית","חָתוּל","🐱","#####/#...#/#...#/#...#/#...#/#...#/#...#"],["ט","Tet","טֵית","טֶלֶפוֹן","📞","#.##./#.#.#/#...#/#...#/#...#/#...#/.###."],["י","Yod","יוֹד","יָד","✋",".##../..#../..#../...../...../...../....."],["כ","Kaf","כַּף","כֶּלֶב","🐶","####./....#/....#/....#/....#/....#/####."],["ל","Lamed","לָמֶד","לִימוֹן","🍋","#..../#..../#####/....#/....#/...#./..#.."],["מ","Mem","מֵם","מַיִם","💧","#.##./##..#/#...#/#...#/#...#/#...#/#.###"],["נ","Nun","נוּן","נָחָשׁ","🐍","..##./...#./...#./...#./...#./...#./.###."],["ס","Samekh","סָמֶךְ","סוּס","🐴","#####/#...#/#...#/#...#/#...#/#...#/.###."],["ע","Ayin","עַיִן","עֵץ","🌳","#...#/#...#/.#..#/..#.#/...##/...#./###.."],["פ","Pe","פֵּא","פֶּרַח","🌸","#####/#...#/##..#/....#/....#/....#/#####"],["צ","Tsadi","צָדִי","צָב","🐢","#...#/.#..#/..#.#/...#./....#/....#/#####"],["ק","Qof","קוֹף","קוֹף","🐒","#####/....#/#...#/#...#/#...#/#..../#...."],["ר","Resh","רֵישׁ","רַכֶּבֶת","🚂","####./....#/....#/....#/....#/....#/....#"],["ש","Shin","שִׁין","שֶׁמֶשׁ","☀️","#.#.#/#.#.#/#.#.#/#.#.#/#.#.#/#.#.#/#####"],["ת","Tav","תָּו","תַּפּוּחַ","🍎","#####/.#..#/.#..#/.#..#/.#..#/.#..#/##..#"]];
+const parse=s=>{const o=[];s.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')o.push([c,r])}));return o};
+const SETS={
+ en:Object.keys(EN_B).map(ch=>({ch,bits:parse(EN_B[ch]),name:ch,word:EN_W[ch][0],em:EN_W[ch][1],speak:`${ch}. ${ch} is for ${EN_W[ch][0]}.`,lang:'en-US'})),
+ he:HE.map(([ch,name,hn,w,em,b])=>({ch,bits:parse(b),name,hn,word:w,em,speak:`${hn}. ${w}.`,lang:'he-IL'}))
+};
+
+/* ---------- state ---------- */
+const saved=store.get()||{};
+const S={sound:false,lang:saved.lang||'en',idx:saved.idx||{en:0,he:0},stars:saved.stars||{en:{},he:{}},size:saved.size||0,guide:'strong',erase:false};
+const save=()=>store.set({lang:S.lang,idx:S.idx,stars:S.stars,size:S.size});
+const L=()=>SETS[S.lang][S.idx[S.lang]];
+let target=new Uint8Array(COLS*ROWS),drawn=new Uint8Array(COLS*ROWS),order=[],locked=false,watch=null,blinkUntil=0,blinkSet=[],cell=40;
+
+/* ---------- sound ---------- */
+let ac=null;
+const audio=()=>{if(!S.sound)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}};
+function tone(f,d,t=0,type='square',v=.06){if(!ac||!S.sound)return;try{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
+let lastBlip=0;
+const blip=r=>{const n=performance.now();if(n-lastBlip<45)return;lastBlip=n;tone(880-r*50,.06,0,'square',.035)};
+const winSound=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.14,i*.08,'square',.05));
+const snapSound=()=>{tone(180,.07,0,'square',.08);tone(120,.08,.09,'square',.08)};
+const oops=()=>{tone(330,.12,0,'triangle',.07);tone(247,.18,.13,'triangle',.07)};
+let voices=[];const lv=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};lv();try{speechSynthesis.onvoiceschanged=lv}catch(e){}
+function say(t,lang){if(!S.sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang;const v=voices.find(v=>(v.lang||'').replace('_','-').toLowerCase().startsWith(lang.slice(0,2)));if(v)u.voice=v;u.rate=.85;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- pixel title ---------- */
+function drawTitle(){
+  const c=$('#title'),txt='SNAPPY LETTERS',s=innerWidth<420?2:3,W=txt.length*6*s,H=8*s;
+  c.width=W;c.height=H;c.style.width=W+'px';c.style.height=H+'px';
+  const x=c.getContext('2d');
+  [...txt].forEach((ch,i)=>{if(!EN_B[ch])return;parse(EN_B[ch]).forEach(([cc,r])=>{x.fillStyle='#15212b';x.fillRect((i*6+cc)*s+s,(r)*s+s,s,s);x.fillStyle=i<6?'#3a7d44':'#ff6b4a';x.fillRect((i*6+cc)*s,r*s,s,s)})});
+}
+
+/* ---------- turtle sprite ---------- */
+const PAL={k:'#15281b',g:'#3a7d44',G:'#67b35f',r:'#24552c',s:'#8fae45',d:'#5c7a2a',y:'#e8d28a',w:'#fff',e:'#111',b:'#e7d79a',m:'#d9483b',c:'#fff3d6',Y:'#ffd23f',o:'#c98a00',S:'#111',p:'#ff8fb1'};
+function turtleGrid(open,step,crown,shades){
+  const W=32,H=13,g=[...Array(H)].map(()=>Array(W).fill('.')),set=(x,y,c)=>{if(x>=0&&y>=0&&x<W&&y<H)g[y][x]=c};
+  const cx=13,inS=(x,y)=>y>=1&&y<=7&&((x+.5-cx)/10.5)**2+((y+.5-8)/7)**2<=1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inS(x,y)){
+    if(!inS(x-1,y)||!inS(x+1,y)||!inS(x,y-1)||y===7)set(x,y,'k');
+    else if(y===6)set(x,y,x%3===0?'k':'d');
+    else if((x-cx+40)%5===2&&y>=2)set(x,y,'r');
+    else set(x,y,(y<=3&&x<cx+1)?'G':'g');
+  }
+  for(const kx of[cx-5,cx,cx+5])set(kx,3,'r');
+  // tail with saw spikes
+  [[cx-10,7,'d'],[cx-11,7,'d'],[cx-12,8,'d'],[cx-13,8,'d'],[cx-11,6,'k'],[cx-13,7,'k'],[cx-12,9,'k'],[cx-10,8,'k']].forEach(p=>set(...p));
+  // belly
+  for(let x=cx-9;x<=cx+9;x++)set(x,8,(x===cx-9||x===cx+9)?'k':'y');
+  // legs
+  const leg=(lx)=>{for(let y=9;y<=10;y++){set(lx,y,'k');set(lx+1,y,'s');set(lx+2,y,'d');set(lx+3,y,'k')}for(let x=lx;x<=lx+3;x++)set(x,11,'k')};
+  leg(cx-7+(step?1:0));leg(cx+3-(step?1:0));
+  // neck
+  for(let y=5;y<=8;y++)for(let x=cx+8;x<=cx+10;x++)set(x,y,y===5||y===8?'k':'s');
+  // head (hand-drawn block, cols 22..31)
+  const head=open?["..kkkkk...",".ksssssk..","ksssweskk.","kssssssbbk","kspssssbk.","kdmmmmmk..","kdmmmmk...",".kssssk...","..kkkk...."]
+                 :["..kkkkk...",".ksssssk..","ksssweskk.","kssssssbbk","kspsssbbk.","kdkkkkbk..",".kddddk...","..kkkk....",".........."];
+  head.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')set(22+x,2+y,ch)}));
+  if(shades){[[25,4],[26,4],[27,4],[28,4],[25,3],[28,3]].forEach(([x,y])=>set(x,y,'S'))}
+  if(crown){[[24,0],[26,0],[28,0]].forEach(([x,y])=>set(x,y,'Y'));for(let x=24;x<=28;x++)set(x,1,x===26?'o':'Y')}
+  return g;
+}
+function eggGrid(){const W=11,H=13,g=[...Array(H)].map(()=>Array(W).fill('.'));const inE=(x,y)=>((x+.5-5.5)/4.8)**2+((y+.5-7)/5.8)**2<=1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inE(x,y))g[y][x]=(!inE(x-1,y)||!inE(x+1,y)||!inE(x,y-1)||!inE(x,y+1))?'k':'c';
+  [[3,4],[4,4],[7,6],[3,8],[6,10],[7,9]].forEach(([x,y])=>g[y][x]='G');return g}
+const spriteCache={};
+function sprite(key,fn){if(spriteCache[key])return spriteCache[key];const g=fn(),c=document.createElement('canvas');c.width=g[0].length;c.height=g.length;const x=c.getContext('2d');g.forEach((row,y)=>row.forEach((ch,X)=>{if(ch!=='.'){x.fillStyle=PAL[ch];x.fillRect(X,y,1,1)}}));return spriteCache[key]=c}
+
+/* ---------- stage ---------- */
+const tc=$('#turtle'),tx=tc.getContext('2d');
+const T={x:120,dir:1,ps:2,psTarget:2,jump:0,snapUntil:0,snaps:0,hatchAt:0};
+const psFor=n=>Math.min(6.4,2.4+n*.16);
+T.ps=T.psTarget=psFor(S.size);
+function sizeStage(){const r=tc.getBoundingClientRect(),d=devicePixelRatio||1;tc.width=Math.round(r.width*d);tc.height=Math.round(r.height*d)}
+function drawStage(t,dt){
+  const d=devicePixelRatio||1,W=tc.width/d,H=tc.height/d;tx.setTransform(d,0,0,d,0,0);tx.imageSmoothingEnabled=false;
+  tx.clearRect(0,0,W,H);
+  // water ripples and bank
+  tx.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<7;i++){const y=34+i*11,o=((t/60+i*37)%(W+60))-30;tx.fillRect(o,y,18,2);tx.fillRect((o+W/2)%(W+60)-30,y+5,10,2)}
+  tx.fillStyle='#e8cf8f';tx.fillRect(0,H-22,W,22);tx.fillStyle='#d4b46c';for(let x=0;x<W;x+=8)tx.fillRect(x+((x/8)%2)*4,H-22,4,4);
+  tx.fillStyle='#4e9a52';for(let x=6;x<W;x+=46){tx.fillRect(x,H-30,3,8);tx.fillRect(x+5,H-27,3,5)}
+  T.ps+=(T.psTarget-T.ps)*Math.min(1,dt*4);
+  const baseY=H-16;
+  if(S.size===0&&!T.hatchAt){const sp=sprite('egg',eggGrid),p=4,wob=Math.sin(t/180)*(Math.sin(t/900)>.6?.15:.03);
+    tx.save();tx.translate(W/2,baseY);tx.rotate(wob);tx.drawImage(sp,-sp.width*p/2,-sp.height*p,sp.width*p,sp.height*p);tx.restore();return}
+  const crown=S.size>=10,shades=S.size>=20,open=t<T.snapUntil&&Math.floor(t/110)%2===0,moving=t>T.snapUntil&&T.jump<=0;
+  const step=moving&&Math.floor(t/260)%2;
+  const sp=sprite(`t${+open}${step}${+crown}${+shades}`,()=>turtleGrid(open,step,crown,shades)),w=sp.width*T.ps,h=sp.height*T.ps;
+  if(moving){T.x+=T.dir*dt*16;const m=w/2+6;if(T.x>W-m){T.x=W-m;T.dir=-1}if(T.x<m){T.x=m;T.dir=1}}
+  T.x=Math.max(w/2,Math.min(W-w/2,T.x));
+  if(T.jump>0)T.jump-=dt;const jy=T.jump>0?Math.abs(Math.sin(T.jump*9))*22:0;
+  tx.save();tx.translate(T.x,baseY-jy);tx.scale(T.dir,1);tx.drawImage(sp,-w/2,-h,w,h);tx.restore();
+  tx.fillStyle='rgba(0,0,0,.15)';tx.fillRect(T.x-w*.35,baseY+1,w*.7,3);
+  $('#coach').style.setProperty('--tip',Math.max(16,Math.min(W-30,T.x))+'px');
+}
+function updateBadge(){
+  const n=S.size,next=n<10?10:n<20?20:Math.ceil((n+1)/10)*10,prev=n<10?0:n<20?10:next-10;
+  $('#badge').textContent=n===0?'Egg':`Snappy · size ${n}`;
+  $('#bar').style.width=Math.round((n-prev)/(next-prev)*100)+'%';
+}
+tc.addEventListener('pointerdown',()=>{audio();if(S.size===0){coach('Trace a letter to hatch me!');return}T.snapUntil=performance.now()+700;snapSound()});
+
+/* ---------- grid ---------- */
+const gc=$('#grid'),gx=gc.getContext('2d');
+function sizeGrid(){
+  const bw=Math.min(document.querySelector('.board').clientWidth-24,520),ah=Math.max(280,innerHeight*.46);
+  cell=Math.floor(Math.min(bw/COLS,ah/ROWS));const d=devicePixelRatio||1;
+  gc.style.width=cell*COLS+'px';gc.style.height=cell*ROWS+'px';gc.width=cell*COLS*d;gc.height=cell*ROWS*d;
+}
+function computeOrder(){
+  const pts=L().bits.map(([c,r])=>[c,r]),left=new Set(pts.map(p=>p+'')),he=S.lang==='he',out=[];
+  const dirs=[[0,1],[he?-1:1,0],[he?1:-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  while(left.size){
+    let st=[...left].map(s=>s.split(',').map(Number)).sort((a,b)=>a[1]-b[1]||(he?b[0]-a[0]:a[0]-b[0]))[0],pd=null,cur=st;
+    left.delete(cur+'');out.push({i:(cur[1]+OY)*COLS+cur[0]+OX,start:true});
+    for(;;){const cand=(pd?[pd,...dirs]:dirs).find(([dx,dy])=>left.has([cur[0]+dx,cur[1]+dy]+''));if(!cand)break;
+      pd=cand;cur=[cur[0]+cand[0],cur[1]+cand[1]];left.delete(cur+'');out.push({i:(cur[1]+OY)*COLS+cur[0]+OX})}
+  }
+  return out;
+}
+const score=()=>{let hit=0,miss=0,extra=0,tot=0;for(let i=0;i<target.length;i++){if(target[i]){tot++;drawn[i]?hit++:miss++}else if(drawn[i])extra++}return{hit,miss,extra,tot,allow:Math.max(2,Math.floor(tot*.2))}};
+function drawGrid(t){
+  const d=devicePixelRatio||1;gx.setTransform(d,0,0,d,0,0);const c=cell;
+  gx.fillStyle=getComputedStyle($('.board')).backgroundColor;gx.fillRect(0,0,c*COLS,c*ROWS);
+  const cellCol=getComputedStyle($('#probe')).backgroundColor;
+  for(let r=0;r<ROWS;r++)for(let k=0;k<COLS;k++){gx.fillStyle=cellCol;gx.globalAlpha=(r+k)%2?1:.7;gx.fillRect(k*c+1,r*c+1,c-2,c-2)}
+  gx.globalAlpha=1;
+  const ga={strong:.55,light:.18,none:0}[S.guide];
+  if(ga){gx.fillStyle='#7a8db3';gx.globalAlpha=ga;for(let i=0;i<target.length;i++)if(target[i])gx.fillRect((i%COLS)*c+2,Math.floor(i/COLS)*c+2,c-4,c-4);gx.globalAlpha=1}
+  const blink=t<blinkUntil&&Math.floor(t/180)%2===0;
+  if(blink){gx.strokeStyle='#15212b';gx.lineWidth=4;blinkSet.forEach(i=>gx.strokeRect((i%COLS)*c+4,Math.floor(i/COLS)*c+4,c-8,c-8))}
+  for(let i=0;i<drawn.length;i++)if(drawn[i])px(i,target[i]?'#2fa84f':'#e5383b');
+  if(watch){const k=Math.floor((t-watch.t0)/watch.step);
+    for(let j=0;j<Math.min(k+1,order.length);j++)px(order[j].i,'#3a7d44');
+    const cur=order[Math.min(k,order.length-1)];if(k<order.length){const x=(cur.i%COLS)*c+c/2,y=Math.floor(cur.i/COLS)*c+c/2;gx.fillStyle='#ffd23f';gx.fillRect(x-c*.18,y-c*.18,c*.36,c*.36);gx.strokeStyle='#15212b';gx.lineWidth=2;gx.strokeRect(x-c*.18,y-c*.18,c*.36,c*.36)}
+    if(k>order.length+6){watch=null;locked=false;coach(`Your turn! Start at the blinking dot.`)}}
+  else if(S.guide!=='none'&&!drawn.some(v=>v)&&order.length){
+    const i=order[0].i,x=(i%COLS)*c+c/2,y=Math.floor(i/COLS)*c+c/2,p=.22+.08*Math.sin(t/160);
+    gx.fillStyle='#ffd23f';gx.fillRect(x-c*p,y-c*p,c*p*2,c*p*2);gx.strokeStyle='#15212b';gx.lineWidth=2;gx.strokeRect(x-c*p,y-c*p,c*p*2,c*p*2)}
+  function px(i,col){const x=(i%COLS)*c,y=Math.floor(i/COLS)*c,b=Math.max(3,c*.1);gx.fillStyle=col;gx.fillRect(x+2,y+2,c-4,c-4);gx.fillStyle='rgba(255,255,255,.3)';gx.fillRect(x+2,y+2,c-4,b);gx.fillRect(x+2,y+2,b,c-4);gx.fillStyle='rgba(0,0,0,.25)';gx.fillRect(x+2,y+c-2-b,c-4,b);gx.fillRect(x+c-2-b,y+2,b,c-4)}
+}
+let drawing=false,last=null;
+const pt=e=>{const r=gc.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+function paintAt(p,loose){const k=Math.floor(p.x/cell),r=Math.floor(p.y/cell);if(k<0||r<0||k>=COLS||r>=ROWS)return;
+  if(!loose){const fx=p.x/cell-k-.5,fy=p.y/cell-r-.5;if(Math.abs(fx)>.42||Math.abs(fy)>.42)return}
+  const i=r*COLS+k;if(S.erase){if(drawn[i]){drawn[i]=0;tone(300,.04,0,'triangle',.04)}}else if(!drawn[i]){drawn[i]=1;blip(r)}}
+gc.addEventListener('pointerdown',e=>{if(locked)return;audio();e.preventDefault();try{gc.setPointerCapture(e.pointerId)}catch(_){}drawing=true;last=pt(e);paintAt(last,true)});
+gc.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e),n=Math.max(1,Math.ceil(Math.hypot(p.x-last.x,p.y-last.y)/(cell/5)));for(let j=1;j<=n;j++)paintAt({x:last.x+(p.x-last.x)*j/n,y:last.y+(p.y-last.y)*j/n});last=p});
+const endDraw=()=>{if(!drawing)return;drawing=false;const s=score();if(s.miss===0&&s.extra===0)success();else if(s.miss===0){blinkSet=[...drawn.keys()].filter(i=>drawn[i]&&!target[i]);blinkUntil=performance.now()+2200;coach('So close! Erase the red pixels with the X.')}};
+gc.addEventListener('pointerup',endDraw);
+gc.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('selectstart',e=>e.preventDefault());gc.addEventListener('pointercancel',endDraw);
+
+/* ---------- coach + flow ---------- */
+let coachT=0;const coach=m=>{const c=$('#coach');c.textContent=m;c.classList.add('show');clearTimeout(coachT);coachT=setTimeout(()=>c.classList.remove('show'),3800)};
+const nm=l=>S.lang==='he'?`${l.hn} (${l.name})`:l.ch;
+function intro(speak){
+  const l=L(),g={strong:'Trace over the guide pixels.',light:'The guide is faint now — you can do it!',none:'No guide! Look at the card and draw it yourself.'}[S.guide];
+  coach(S.lang==='he'?`This is ${nm(l)} — like ${l.word} ${l.em}. ${g}`:`This is ${l.ch}! ${l.ch} is for ${l.word} ${l.em}. ${g}`);
+  if(speak)say(l.speak,l.lang);
+}
+function loadLetter(speak){
+  const l=L();target=new Uint8Array(COLS*ROWS);l.bits.forEach(([c,r])=>target[(r+OY)*COLS+c+OX]=1);
+  drawn=new Uint8Array(COLS*ROWS);watch=null;locked=false;blinkUntil=0;order=computeOrder();if($('#draw'))setTool(false);
+  renderRef();renderGuide();renderStrip();intro(speak);
+}
+function renderRef(){const l=L(),c=$('#refpx'),s=6;c.width=5*s;c.height=7*s;const x=c.getContext('2d');x.fillStyle='#15212b';l.bits.forEach(([k,r])=>x.fillRect(k*s,r*s,s-1,s-1));
+  $('#refch').textContent=l.ch;$('#refname').textContent=S.lang==='he'?l.name+' · '+l.word:l.word;$('#refem').textContent=l.em}
+function renderGuide(){document.querySelectorAll('.guide button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===S.guide))}
+function renderStrip(){
+  const set=SETS[S.lang],st=S.stars[S.lang];
+  $('#strip').innerHTML=set.map((l,i)=>`<button class="px" data-i="${i}" aria-current="${i===S.idx[S.lang]}" aria-label="${l.name}"><b>${l.ch}</b><i>${'★'.repeat(st[l.ch]||0)}</i></button>`).join('');
+  $('#strip').setAttribute('dir',S.lang==='he'?'rtl':'ltr');
+  const cur=$('#strip [aria-current=true]'),sw=$('#strip');if(cur){const a=cur.getBoundingClientRect(),b=sw.getBoundingClientRect();sw.scrollBy({left:a.left-b.left-sw.clientWidth/2+a.width/2,behavior:'smooth'})}
+  $('#lang-en').setAttribute('aria-pressed',S.lang==='en');$('#lang-he').setAttribute('aria-pressed',S.lang==='he');
+}
+const CHEERS=['Snap snap! Perfect!','Wow, yummy letter! I grew!','Super tracing!','Chomp! That was great!','You did it! Look how big I am!'];
+function success(){
+  locked=true;const sr=$('#stage').getBoundingClientRect();if(sr.top<0||sr.bottom>innerHeight)scrollTo({top:0,behavior:'smooth'});const l=L(),earned={strong:1,light:2,none:3}[S.guide],st=S.stars[S.lang];
+  st[l.ch]=Math.max(st[l.ch]||0,earned);const wasEgg=S.size===0;S.size++;save();
+  T.psTarget=psFor(S.size);T.ps=T.psTarget+1.6;T.jump=1.1;T.snapUntil=performance.now()+1100;if(wasEgg)T.hatchAt=performance.now();
+  winSound();setTimeout(snapSound,450);burst();updateBadge();renderStrip();
+  let m=wasEgg?'Crack! I hatched! Hi, I\'m Snappy!':CHEERS[Math.floor(Math.random()*CHEERS.length)];
+  if(S.size===10)m='Size 10 — I got a crown!';if(S.size===20)m='Size 20 — cool sunglasses!';
+  coach(m+' '+'★'.repeat(earned));
+  setTimeout(()=>{
+    drawn=new Uint8Array(COLS*ROWS);locked=false;
+    go(1,true)
+  },2200);
+}
+function go(d,speak){const n=SETS[S.lang].length;S.idx[S.lang]=(S.idx[S.lang]+d+n)%n;save();loadLetter(speak)}
+
+/* ---------- confetti ---------- */
+const fx=$('#fx'),fc=fx.getContext('2d');let parts=[];
+function burst(){const r=gc.getBoundingClientRect(),cols=['#ff6b4a','#ffd23f','#3a7d44','#67b35f','#2f7fb0','#fff'];
+  for(let i=0;i<70;i++)parts.push({x:r.left+r.width/2,y:r.top+r.height/2,vx:(Math.random()-.5)*620,vy:-Math.random()*620-120,s:4+Math.floor(Math.random()*3)*3,c:cols[i%cols.length],l:1.6});
+  const s=$('#stage').getBoundingClientRect();for(let i=0;i<24;i++)parts.push({x:s.left+T.x,y:s.top+60,vx:(Math.random()-.5)*300,vy:-Math.random()*260,s:4,c:'#ffd23f',l:1})}
+function drawFx(dt){const d=devicePixelRatio||1;if(fx.width!==innerWidth*d){fx.width=innerWidth*d;fx.height=innerHeight*d}
+  fc.setTransform(d,0,0,d,0,0);fc.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;fc.globalAlpha=Math.min(1,p.l*2);fc.fillStyle=p.c;fc.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s)});fc.globalAlpha=1}
+
+/* ---------- controls ---------- */
+$('#sound').onclick=e=>{S.sound=!S.sound;const b=e.currentTarget;b.setAttribute('aria-pressed',S.sound);setIcon(b.querySelector('i'),S.sound?'hear':'mute');if(S.sound){audio();winSound()}else{try{speechSynthesis.cancel();ac&&ac.suspend()}catch(_){}}coach(S.sound?'Sound on!':'Sound off.')};
+$('#hear').onclick=()=>{audio();const l=L();say(l.speak,l.lang);intro(false)};
+$('#watch').onclick=()=>{audio();if(locked)return;drawn=new Uint8Array(COLS*ROWS);order=computeOrder();watch={t0:performance.now(),step:Math.max(90,1400/order.length)};locked=true;coach(`Watch me draw ${nm(L())}!`)};
+const setTool=er=>{S.erase=er;$('#erase').setAttribute('aria-pressed',er);$('#draw').setAttribute('aria-pressed',!er)};$('#draw').onclick=()=>setTool(false);$('#erase').onclick=()=>setTool(true);
+$('#clear').onclick=()=>{if(locked)return;drawn=new Uint8Array(COLS*ROWS);tone(200,.1,0,'triangle',.05)};
+$('#done').onclick=()=>{audio();if(locked)return;const s=score();
+  if(s.hit===0){coach('Draw the letter first, then tap Done!');return}
+  if(s.miss===0&&s.extra===0){success();return}
+  oops();
+  if(s.extra>0){blinkSet=[...drawn.keys()].filter(i=>drawn[i]&&!target[i]);blinkUntil=performance.now()+2200;coach('Red pixels are outside the letter. Erase them with the X!')}
+  else{blinkSet=[...target.keys()].filter(i=>target[i]&&!drawn[i]);blinkUntil=performance.now()+2200;coach(`Almost! Fill the ${s.miss} blinking spot${s.miss>1?'s':''}.`)}
+};
+document.querySelectorAll('.guide button').forEach(b=>b.onclick=()=>{S.guide=b.dataset.g;renderGuide();intro(false)});
+$('#prev').onclick=()=>{audio();go(S.lang==='he'?1:-1,true)};
+$('#next').onclick=()=>{audio();go(S.lang==='he'?-1:1,true)};
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;audio();S.idx[S.lang]=+b.dataset.i;save();loadLetter(true)});
+$('#lang-en').onclick=()=>{S.lang='en';save();loadLetter(true)};
+$('#lang-he').onclick=()=>{S.lang='he';save();loadLetter(true)};
+let armed=0;$('#reset').onclick=e=>{if(performance.now()-armed>3000){armed=performance.now();e.currentTarget.textContent='Tap again to reset';return}
+  S.stars={en:{},he:{}};S.size=0;S.idx={en:0,he:0};T.hatchAt=0;T.ps=T.psTarget=psFor(0);save();e.currentTarget.textContent='Reset progress';updateBadge();loadLetter(false)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click()});
+
+/* ---------- loop ---------- */
+function resize(){sizeStage();sizeGrid();drawTitle()}
+new ResizeObserver(resize).observe(document.body);
+let prevT=performance.now();
+function loop(t){const dt=Math.min(.05,(t-prevT)/1000);prevT=t;drawStage(t,dt);drawGrid(t);drawFx(dt);requestAnimationFrame(loop)}
+resize();updateBadge();loadLetter(false);
+coach(S.size===0?`Hi! I'm a turtle egg. Trace ${S.lang==='he'?L().hn:L().ch} to hatch me!`:$('#coach').textContent);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
